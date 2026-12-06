@@ -86,16 +86,55 @@ the help file:
 
 **Insert your answer here**
 
+It's an observational study. The researchers collected course
+evaluations that already existed and had a few students rate each
+professor's photo. Beauty wasn't assigned to anyone, so we can't
+conclude that being better looking causes higher evaluations. Something
+else, like age, confidence or years of teaching, could affect both the
+beauty rating and the evaluation score. A better way to ask the question
+is whether professors who are rated as more attractive also tend to get
+higher course evaluations.
+
 2.  Describe the distribution of `score`. Is the distribution skewed?
     What does that tell you about how students rate courses? Is this
     what you expected to see? Why, or why not?
 
 **Insert your answer here**
 
+```{r}
+ggplot(evals, aes(x = score)) +
+  geom_histogram(binwidth = 0.1)
+
+evals %>%
+  summarise(mean = mean(score), median = median(score), sd = sd(score),
+            min = min(score), max = max(score))
+```
+
+The distribution is skewed left. Most scores fall between about 3.8 and
+4.6, with a median of 4.3 and a mean of 4.18. A few scores go as low as
+2.3, and none can go above 5. So students mostly rate their courses
+well, and low ratings don't happen often. That's about what I expected.
+Students are generous on evaluations most of the times, and the ones who
+dislike a class usually drop it before they evaluate, which is why the
+scores crowd the top of the scale.
+
 3.  Excluding `score`, select two other variables and describe their
     relationship with each other using an appropriate visualization.
 
 **Insert your answer here**
+
+```{r}
+ggplot(evals, aes(x = age, y = bty_avg)) +
+  geom_jitter(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE)
+
+evals %>% summarise(r = cor(age, bty_avg))
+```
+
+I compared the professors' ages with their average beauty ratings. They
+have a weak to moderate negative relationship, with a correlation of
+about -0.30. Older professors get lower beauty ratings from the
+students, who are mostly young, but the ratings vary a lot at every age.
 
 ## Simple linear regression
 
@@ -122,6 +161,14 @@ ggplot(data = evals, aes(x = bty_avg, y = score)) +
 
 **Insert your answer here**
 
+The data has 463 rows, but the first scatterplot does not show that
+many. Scores and beauty ratings only take certain values, so a lot of
+courses land on exactly the same spot and get drawn on top of each
+other. That hides how many courses are at each point and makes the data
+look more spread out than it really is, so you can't tell where most of
+it is. Jittering moves each point a tiny random amount so the
+overlapping ones show up.
+
 5.  Let's see if the apparent trend in the plot is something more than
     natural variation. Fit a linear model called `m_bty` to predict
     average professor score by average beauty rating. Write out the
@@ -130,6 +177,20 @@ ggplot(data = evals, aes(x = bty_avg, y = score)) +
     to be a practically significant predictor?
 
 **Insert your answer here**
+
+```{r m_bty}
+m_bty <- lm(score ~ bty_avg, data = evals)
+summary(m_bty)
+```
+
+score = .06664 \* bty_avg + 3.88
+
+**Slope:** for each 1-point increase in average beauty rating, the
+predicted evaluation score rises by about 0.067 points.
+
+Beauty is a statistically significant predictor (t = 4.09, p ≈ 0.00005).
+But it isn't very practically significant as R² = 0.035, so beauty
+explains only about 3.5% of the variation in scores.
 
 Add the line of the bet fit model to your plot using the following:
 
@@ -155,6 +216,35 @@ ggplot(data = evals, aes(x = bty_avg, y = score)) +
     make these).
 
 **Insert your answer here**
+
+```{r}
+# Linearity / constant variance
+ggplot(m_bty, aes(x = .fitted, y = .resid)) +
+  geom_jitter(alpha = 0.6) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(x = "Fitted values", y = "Residuals")
+```
+
+The residuals vs. fitted plot shows no curve. Points scatter randomly
+around 0, so a linear fit is reasonable.
+
+```{r}
+# Nearly normal residuals
+ggplot(m_bty, aes(x = .resid)) +
+  geom_histogram(binwidth = 0.1)
+```
+
+```{r}
+ggplot(m_bty, aes(sample = .resid)) +
+  stat_qq() +
+  stat_qq_line()
+```
+
+The histogram and Q-Q plot show left skew. With n = 463 this moderate
+departure isn't a big concern for inference, but it's worth noting.
+Spread is fairly even across fitted values, with slightly less room
+above 0 at high fitted values because of the ceiling at 5. Reasonably
+met.
 
 ## Multiple linear regression
 
@@ -204,11 +294,55 @@ summary(m_bty_gen)
 
 **Insert your answer here**
 
+```{r}
+ggplot(m_bty_gen, aes(x = .fitted, y = .resid)) +
+  geom_jitter(alpha = 0.6) +
+  geom_hline(yintercept = 0)
+```
+
+Residuals vs. fitted and vs. bty_avg show no pattern.
+
+```{r}
+ggplot(m_bty_gen, aes(sample = .resid)) +
+  stat_qq() +
+  stat_qq_line()
+```
+
+Same left skew as before; the Q-Q plot bends away from the line in the
+lower tail. Acceptable given n = 463.
+
+```{r}
+ggplot(m_bty_gen, aes(x = bty_avg, y = .resid)) +
+  geom_jitter(alpha = 0.6) +
+  geom_hline(yintercept = 0)
+```
+
+```{r}
+ggplot(m_bty_gen, aes(x = gender, y = .resid)) +
+  geom_boxplot()
+```
+
+Spread is similar across fitted values and between the two gender groups
+(the boxplots have similar widths). The conditions are reasonable, so
+the p-values and estimates can be used with some caution.
+
 8.  Is `bty_avg` still a significant predictor of `score`? Has the
     addition of `gender` to the model changed the parameter estimate for
     `bty_avg`?
 
 **Insert your answer here**
+
+```{r}
+summary(m_bty_gen)
+```
+
+Yes, beauty is still a significant predictor, and the p-value is even
+smaller than before, about 0.0000065. Its coefficient went up a little,
+from 0.0666 to 0.0742. Once gender is in the model, the link between
+beauty and score gets slightly stronger. At the same beauty rating, male
+professors score about 0.17 points higher. Gender was hiding part of the
+beauty effect, because female professors got higher beauty ratings on
+average but lower evaluation scores.
 
 Note that the estimate for `gender` is now called `gendermale`. You'll
 see this name change whenever you introduce a categorical variable. The
@@ -245,6 +379,16 @@ ggplot(data = evals, aes(x = bty_avg, y = score, color = pic_color)) +
 
 **Insert your answer here**
 
+```{r}
+m_bty_pic <- lm(score ~ bty_avg + pic_color, data = evals)
+summary(m_bty_pic)
+```
+
+score = 4.063 + .0555 \* bty_avg - .161 \* 1
+
+For two professors with the same beauty rating, the one with a black &
+white picture tends to have the higher evaluation score.
+
 The decision to call the indicator variable `gendermale` instead of
 `genderfemale` has no deeper meaning. R simply codes the category that
 comes first alphabetically as a $0$. (You can change the reference level
@@ -257,6 +401,21 @@ using the`relevel()` function. Use `?relevel` to learn more.)
     three levels: `teaching`, `tenure track`, `tenured`.
 
 **Insert your answer here**
+
+```{r}
+m_bty_rank <- lm(score ~ bty_avg + rank, data = evals)
+summary(m_bty_rank)
+```
+
+R picks one level as the baseline, which here is teaching because it
+comes first alphabetically. It then makes a separate yes-or-no variable
+for each of the other two levels, tenure track and tenured. So a
+categorical variable with three levels turns into two dummy variables,
+and in general a variable with k levels turns into k − 1. Each
+coefficient shows how much that group differs from teaching faculty when
+beauty ratings are the same. Tenure-track professors score about 0.16
+points lower than teaching faculty, and tenured professors score about
+0.13 points lower.
 
 The interpretation of the coefficients in multiple regression is
 slightly different from that of simple regression. The estimate for
@@ -280,6 +439,12 @@ beauty rating, outfit, and picture color.
 
 **Insert your answer here**
 
+I'd expect the number of professors teaching the course (cls_profs) to
+have the highest p-value. That variable just records whether one
+professor or several teach sections of the class. Students are rating
+their own instructor, and I don't see why it would matter how many other
+people teach the same course.
+
 Let's run the model...
 
 ```{r m_full, tidy = FALSE}
@@ -294,9 +459,18 @@ summary(m_full)
 
 **Insert your answer here**
 
+My guess was correct: cls_profssingle has the highest p-value (0.778),
+far from significant. Estimate: −0.015, SE 0.052, t = −0.28.
+
 13. Interpret the coefficient associated with the ethnicity variable.
 
 **Insert your answer here**
+
+The ethnicitynot minority coefficient is 0.123. Holding all other
+variables constant, professors who are not from a minority group are
+predicted to score about 0.12 points higher than minority professors.
+However, this term isn't statistically significant in the full model (p
+= 0.117).
 
 14. Drop the variable with the highest p-value and re-fit the model. Did
     the coefficients and significance of the other explanatory variables
@@ -308,6 +482,23 @@ summary(m_full)
 
 **Insert your answer here**
 
+```{r}
+m_no_profs <- lm(score ~ rank + gender + ethnicity + language + age + cls_perc_eval
+                 + cls_students + cls_level + cls_credits + bty_avg
+                 + pic_outfit + pic_color, data = evals)
+summary(m_no_profs)
+```
+
+Dropping the single-professor variable barely changed the other
+coefficients. The beauty coefficient went from 0.0400 to 0.0399, the
+male coefficient went from 0.2109 to 0.2101, and the one-credit
+coefficient went from 0.502 to 0.506. The p-values stayed about the same
+too. The biggest change was ethnicity, which went from 0.117 to 0.100,
+and that's still a small change. Adjusted R² went up a little, from
+0.1617 to 0.1634. Since taking the variable out hardly changed anything,
+it wasn't collinear with the other predictors. It wasn't giving the
+model any information the other variables depended on.
+
 15. Using backward-selection and p-value as the selection criterion,
     determine the best model. You do not need to show all steps in your
     answer, just the output for the final model. Also, write out the
@@ -316,10 +507,67 @@ summary(m_full)
 
 **Insert your answer here**
 
+```{r}
+m_final <- lm(score ~ gender + ethnicity + language + age + cls_perc_eval
+              + cls_credits + bty_avg + pic_color, data = evals)
+summary(m_final)
+```
+
+score-hat = 3.772 + 0.207 \* male + 0.168 \* not minority − 0.206 \*
+non-English − 0.0060 \* age + 0.0047 \* percent evaluated + 0.505 \* one
+credit + 0.0511 \* beauty avg − 0.191 \* color picture
+
 16. Verify that the conditions for this model are reasonable using
     diagnostic plots.
 
 **Insert your answer here**
+
+```{r}
+ggplot(m_final, aes(x = .fitted, y = .resid)) +
+  geom_point(alpha = 0.6) +
+  geom_hline(yintercept = 0)
+```
+
+Residuals plotted against age, cls_perc_eval, and bty_avg show no curved
+patterns.
+
+```{r}
+ggplot(m_final, aes(x = .resid)) +
+  geom_histogram()
+```
+
+Residuals are left-skewed.
+
+```{r}
+ggplot(m_final, aes(sample = .resid)) +
+  stat_qq() +
+  stat_qq_line()
+```
+
+```{r}
+ggplot(m_final, aes(x = age, y = .resid)) + geom_point(alpha = 0.6) +
+  geom_hline(yintercept = 0)
+```
+
+```{r}
+ggplot(m_final, aes(x = cls_perc_eval, y = .resid)) + geom_point(alpha = 0.6) +
+  geom_hline(yintercept = 0)
+```
+
+```{r}
+ggplot(m_final, aes(x = bty_avg, y = .resid)) + geom_jitter(alpha = 0.6) +
+  geom_hline(yintercept = 0)
+```
+
+```{r}
+ggplot(m_final, aes(x = seq_along(.resid), y = .resid)) + geom_point(alpha = 0.6) +
+  labs(x = "Row order", y = "Residuals")
+```
+
+Spread shrinks a little at the highest fitted values, because scores
+can't exceed 5. This is a mild violation but not severe. The row-order
+plot shows no trend. But the courses-within-professor structure is still
+a concern. Conditions are reasonably met.
 
 17. The original paper describes how these data were gathered by taking
     a sample of professors from the University of Texas at Austin and
@@ -329,15 +577,45 @@ summary(m_full)
 
 **Insert your answer here**
 
+Yes. It could break the independence condition as the same professor
+shows up in several rows, and things like their gender, ethnicity, age,
+beauty rating and photo are the same in every one of those rows. A
+professor's evaluations are probably related to each other, so the 463
+rows don't really count as 463 independent observations. Because of
+that, the standard errors are likely too small and the p-values look
+stronger than they should. One fix would be to average the data down to
+one row per professor. Another would be a model that accounts for
+courses being grouped under the same professor.
+
 18. Based on your final model, describe the characteristics of a
     professor and course at University of Texas at Austin that would be
     associated with a high evaluation score.
 
 **Insert your answer here**
 
+The highest evaluations tend to go to one-credit courses, which have the
+biggest effect at about half a point. They also go to professors who are
+male, aren't from a minority group, got their degree at an
+English-speaking university, are younger, are rated as more attractive
+and have a black and white photo. Courses where more of the students
+fill out the evaluation also tend to score higher. These traits go along
+with higher scores, but that doesn't mean they cause them.
+
 19. Would you be comfortable generalizing your conclusions to apply to
     professors generally (at any university)? Why or why not?
 
 **Insert your answer here**
+
+No. All the data comes from one school, UT Austin, and only from a
+sample of its professors. Other universities could have different
+students, a different campus culture, different kinds of courses and
+different ways of doing evaluations. We also don't know how randomly the
+professors were picked. And since each professor shows up in several
+rows, the results aren't even that good for UT itself. Because it's an
+observational study, all we can say is that these traits went along with
+higher scores at UT Austin. We can't say they cause higher scores, or
+that the same thing happens at every school. The data is also pretty
+old, so student attitudes and how evaluations are done may have changed
+since it was collected.
 
 ------------------------------------------------------------------------
