@@ -2,7 +2,8 @@
 title: "Multiple linear regression"
 author: ""
 output:
-  pdf_document: default
+  pdf_document:
+    latex_engine: xelatex
   html_document:
     includes:
       in_header: header.html
