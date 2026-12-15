@@ -123,6 +123,20 @@ df |>
   theme(panel.grid.minor = element_blank(), panel.grid.major.x = element_blank())
 ```
 
+```{r}
+region_summary <- df |>
+  group_by(region, control_lab) |>
+  summarise(n = n(), median_npv = median(npv), .groups = "drop")
+
+ggplot(region_summary, aes(x = region, y = median_npv, fill = control_lab)) +
+  geom_col(position = position_dodge()) +
+  scale_fill_manual(values = type_colors) +
+  scale_y_continuous(labels = money, expand = expansion(mult = c(0, 0.1))) +
+  labs(x = NULL, y = "Median 30-year NPV", fill = NULL) +
+  theme(legend.position = "top", panel.grid.minor = element_blank(),
+        panel.grid.major.x = element_blank())
+```
+
 ```{r fig.width=10, fig.height=10}
 tile_grid <- tribble(
   ~state, ~col, ~row,
@@ -163,6 +177,40 @@ ggplot(tile_data, aes(x = col, y = -row, fill = median_npv)) +
         legend.key.width = unit(1, "cm"))
 ```
 
-```{r}
+## Statistical Observations
 
+- H0: the mean NPV is the same for public, private nonprofit, and private for-profit institutions.
+- HA: at least one institution type has a different mean NPV.
+
+```{r}
+anova_fit <- aov(npv ~ control, data = df)
+summary(anova_fit)
 ```
+
+Result: F(2, 604) = 5.62, p = 0.0038, so we reject H0 at the 5% level.
+
+```{r}
+kruskal.test(npv ~ control, data = df)
+```
+
+```{r}
+summary(aov(log_npv ~ control, data = df))
+```
+
+```{r}
+fit <- lm(npv ~ control + region, data = df)
+summary(fit)
+anova(fit)
+confint(fit)
+```
+
+```{r}
+fit_log <- lm(log_npv ~ control + region, data = df)
+summary(fit_log)
+```
+
+## Conclusion
+
+Institution type is linked to 30 year NPV, purely because the private for-profit schools have the highest NPV. There's no real difference between public and private not-for-profit. Region makes a small difference with the South coming in lower on average than the Northeast. Type and region together account for less than 5% of the variation in NPV so institution type is a very poor predictor of payoff among these top colleges. Students will often look at public vs private as the key decision, but these results would suggest that other factors (program of study, cost, completion) are probably more important.
+
+Several caveats. The data only includes the top institutions in each state with a positive NPV so it's not a random sample and can't be generalised to all colleges. For-profits only appear in the data when they are at the very top of the list which will tend to inflate their average, and there are only 22 of them with just one in the Northeast. The NPV figures are modelled from the LE TEEN 2021 earnings cohort and 2023-24 cost data rather than being observed. The study is observational so the associations are not causal. The NPV and the regression residuals are both skewed and while the robustness checks are in agreement with the main findings the very low R-squared means that any prediction for a single school would be very poor. Finally region is a very coarse grouping of states and doesn't reflect local labour markets.
