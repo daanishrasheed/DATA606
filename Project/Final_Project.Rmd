@@ -37,6 +37,8 @@ df <- df |>
 head(df)
 ```
 
+## Introduction
+
 The NPV values are derived by LE TEEN from FREOPP (2021) program-level returns, NCES IPEDS 2023-24 costs, and BEA regional price parities (2023), discounted over 30 years at a 3% real rate. Each row is an institution that appears in its state's top-value ranking (up to 15 per state). This is an observational study.
 
 Dependent variable: NPV, 30-year net present value in U.S. dollars for an in-state student (quantitative).
@@ -46,4 +48,47 @@ Independent variables:
 - Control: institution type (qualitative; public, private nonprofit, private for-profit).
 - Region: U.S. Census region of the institution's state (qualitative; Northeast, Midwest, South, West).
 
-Research question. Among top-ranked U.S. colleges, is institution type associated with 30-year NPV, and does the association hold after accounting for region?
+Among top-ranked U.S. colleges, is institution type associated with 30-year NPV, and does the association hold after accounting for region?
+
+## Summary Statistics
+
+```{r}
+df |>
+  group_by(control) |>
+  summarise(n = n(), mean = mean(npv), median = median(npv), sd = sd(npv),
+            min = min(npv), max = max(npv)) |>
+  mutate(across(mean:max, round))
+
+df |>
+  group_by(region) |>
+  summarise(n = n(), mean = mean(npv), median = median(npv), sd = sd(npv)) |>
+  mutate(across(mean:sd, round))
+
+table(df$region, df$control)
+```
+
+## Visualizations
+
+```{r}
+ggplot(df, aes(control, npv, fill = control)) +
+  geom_boxplot(show.legend = FALSE) +
+  scale_y_continuous(labels = dollar) +
+  labs(x = "Institution type", y = "30-year NPV (in-state)",
+       title = "30-year NPV by institution type")
+```
+
+```{r}
+ggplot(df, aes(npv)) +
+  geom_histogram(bins = 40) +
+  facet_wrap(~ control, scales = "free_y", ncol = 1) +
+  scale_x_continuous(labels = dollar) +
+  labs(x = "30-year NPV (in-state)", y = "Count")
+```
+
+```{r}
+ggplot(df, aes(region, npv, fill = control)) +
+  geom_boxplot() +
+  scale_y_continuous(labels = dollar) +
+  labs(x = "Region", y = "30-year NPV (in-state)", fill = "Institution type",
+       title = "30-year NPV by region and institution type")
+```
