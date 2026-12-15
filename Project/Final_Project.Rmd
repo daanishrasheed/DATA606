@@ -1,0 +1,49 @@
+---
+title: "Final Project"
+author: "Daanish Rasheed"
+date: "2026-12-15"
+output: html_document
+---
+
+# Does Institution Type Predict the 30-Year Payoff of College?
+
+```{r}
+library(tidyverse)
+library(scales)
+
+url <- "https://raw.githubusercontent.com/thomasthinks/college-roi-data/refs/heads/main/best-value-colleges-by-state.csv"
+df <- read_csv(url)
+
+# U.S. Census Bureau regions (DC is in the South)
+northeast <- c("CT","ME","MA","NH","RI","VT","NJ","NY","PA")
+midwest   <- c("IL","IN","MI","OH","WI","IA","KS","MN","MO","NE","ND","SD")
+south     <- c("DE","DC","FL","GA","MD","NC","SC","VA","WV","AL","KY","MS","TN",
+               "AR","LA","OK","TX")
+
+df <- df |>
+  mutate(
+    control = factor(control,
+                     levels = c("public", "private-nonprofit", "private-forprofit")),
+    region = case_when(
+      state %in% northeast ~ "Northeast",
+      state %in% midwest   ~ "Midwest",
+      state %in% south     ~ "South",
+      TRUE                 ~ "West"),
+    region = factor(region, levels = c("Northeast", "Midwest", "South", "West")),
+    npv = npv_30yr_resident_usd,
+    log_npv = log(npv)
+  )
+
+head(df)
+```
+
+The NPV values are derived by LE TEEN from FREOPP (2021) program-level returns, NCES IPEDS 2023-24 costs, and BEA regional price parities (2023), discounted over 30 years at a 3% real rate. Each row is an institution that appears in its state's top-value ranking (up to 15 per state). This is an observational study.
+
+Dependent variable: NPV, 30-year net present value in U.S. dollars for an in-state student (quantitative).
+
+Independent variables:
+
+- Control: institution type (qualitative; public, private nonprofit, private for-profit).
+- Region: U.S. Census region of the institution's state (qualitative; Northeast, Midwest, South, West).
+
+Research question. Among top-ranked U.S. colleges, is institution type associated with 30-year NPV, and does the association hold after accounting for region?
