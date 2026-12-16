@@ -96,10 +96,10 @@ ggplot(df, aes(region, npv, fill = control)) +
 
 ```{r}
 money <- label_dollar(scale_cut = cut_short_scale())
-ggplot(df, aes(x = pmin(npv, 6e6))) +
+ggplot(df, aes(x = pmin(npv, 11e6))) +
   geom_histogram(bins = 40) +
   scale_x_continuous(labels = money) +
-  labs(x = "30-year NPV (values above $6M shown at $6M)",
+  labs(x = "30-year NPV",
        y = "Institutions") +
   theme_minimal(base_size = 15)
 ```
@@ -117,7 +117,7 @@ df |>
   geom_boxplot() +
   scale_fill_manual(values = type_colors) +
   scale_y_continuous(labels = money) +
-  coord_cartesian(ylim = c(0, 6e6)) +   # axis cut at $6M; max is $10.1M
+  coord_cartesian(ylim = c(0, 11e6)) +
   labs(x = NULL, y = "30-year NPV, in-state student") +
   theme_minimal(base_size = 15) +
   theme(panel.grid.minor = element_blank(), panel.grid.major.x = element_blank())
@@ -213,4 +213,4 @@ summary(fit_log)
 
 Institution type is linked to 30 year NPV, purely because the private for-profit schools have the highest NPV. There's no real difference between public and private not-for-profit. Region makes a small difference with the South coming in lower on average than the Northeast. Type and region together account for less than 5% of the variation in NPV so institution type is a very poor predictor of payoff among these top colleges. Students will often look at public vs private as the key decision, but these results would suggest that other factors (program of study, cost, completion) are probably more important.
 
-Several caveats. The data only includes the top institutions in each state with a positive NPV so it's not a random sample and can't be generalised to all colleges. For-profits only appear in the data when they are at the very top of the list which will tend to inflate their average, and there are only 22 of them with just one in the Northeast. The NPV figures are modelled from the LE TEEN 2021 earnings cohort and 2023-24 cost data rather than being observed. The study is observational so the associations are not causal. The NPV and the regression residuals are both skewed and while the robustness checks are in agreement with the main findings the very low R-squared means that any prediction for a single school would be very poor. Finally region is a very coarse grouping of states and doesn't reflect local labour markets.
+The data only includes the top institutions in each state with a positive NPV so it's not a random sample and can't be generalised to all colleges. For-profits only appear in the data when they are at the very top of the list which will tend to inflate their average, and there are only 22 of them with just one in the Northeast. The NPV figures are modelled from the LE TEEN 2021 earnings cohort and 2023-24 cost data rather than being observed. The study is observational so the associations are not causal. The NPV and the regression residuals are both skewed and while the robustness checks are in agreement with the main findings the very low R-squared means that any prediction for a single school would be very poor. Finally region is a very coarse grouping of states and doesn't reflect local labour markets.
